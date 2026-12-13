@@ -201,7 +201,7 @@ UNIQUE KEY ship_tracking (provider,environment,tracking)
         return ['province'=>$p,'district'=>$d>0?$d:null,'ward'=>$w,'label'=>VLCRM_Domain::text($n['ADDRESS']??'')?:implode(', ',array_filter(array_map([VLCRM_Domain::class,'text'],[$n['WARD_NAME']??$n['WARDS_NAME']??'',$n['DISTRICT_NAME']??'',$n['PROVINCE_NAME']??''])))];
     }
     public static function vtp_ship_quote($req): array {
-        $b=$req->get_json_params();$o=self::order_get((int)($b['id']??0));self::check(empty($o['trashed_at']),'Đơn đang trong thùng rác.');$c=self::vtp_ship_config();
+        $b=$req->get_json_params();$o=self::order_get((int)($b['id']??0));self::guard145('ship',$o);self::check(empty($o['trashed_at']),'Đơn đang trong thùng rác.');$c=self::vtp_ship_config();
         self::check($o!==null,'Không tìm thấy đơn.');
         $attempt=self::vtp_ship_find($o['id']);
         self::check(!$attempt||($attempt->status==='ready_retry'&&$attempt->environment===($c['env']??'')),'Đơn đã có lần gửi Viettel Post. Hãy kiểm tra mã và trạng thái trước khi thao tác.');
@@ -266,7 +266,7 @@ UNIQUE KEY ship_tracking (provider,environment,tracking)
         $table=self::table('shipments');
         self::check(false!==$wpdb->query('START TRANSACTION'),'Không thể khóa đơn để gửi.');
         try{
-            $o=self::order_get($q['order'],true);self::check(empty($o['trashed_at']),'Đơn đang trong thùng rác.');
+            $o=self::order_get($q['order'],true);self::guard145('ship',$o);self::check(empty($o['trashed_at']),'Đơn đang trong thùng rác.');
             self::check(self::vtp_ship_config()===$c&&self::vtp_ship_ready($c),'Cấu hình kết nối vừa thay đổi. Vui lòng kiểm tra trước khi gửi.');
             self::check($o&&$o['version']===$q['version']&&self::vtp_ship_eligible($o,$c),'Đơn đã thay đổi hoặc không đủ điều kiện. Kiểm tra lại trước khi gửi.');
             $attempt=self::vtp_ship_find($o['id']);

@@ -49,6 +49,7 @@ PRIMARY KEY  (id)
     }
     private static function order_payload(array $p): array {foreach(['id','version','updated_at'] as $k){unset($p[$k]);}foreach($p['items'] as &$l){if(!empty($l['proposal_id']))unset($l['proposal_status'],$l['catalog_sku'],$l['product_id']);}unset($l);return $p;}
     private static function order_store(array $p,?array $old,string $action): array {
+        self::record145($p,$old,$action);
         global $wpdb;self::check(empty($old['trashed_at'])||$action==='order.restore','Cần khôi phục đơn trong thùng rác trước.');$p=self::order_payload($p);$json=wp_json_encode($p);self::check(strlen($json)<=1000000,'Đơn vượt giới hạn 1 MB.');
         if($old){self::check($p['code']===$old['code'],'Không đổi mã đơn đã tạo.');$n=$wpdb->query($wpdb->prepare('UPDATE '.self::table('orders').' SET payload=%s,version=version+1,updated_at=%s WHERE id=%d AND version=%d',$json,current_time('mysql',true),$old['id'],$old['version']));self::check($n===1,'Đơn đã đổi ở phiên khác; hãy tải lại.');$id=$old['id'];}
         else{self::check(false!==$wpdb->insert(self::table('orders'),['code'=>$p['code'],'source_id'=>$p['source_id']??'','payload'=>$json,'version'=>1,'updated_at'=>current_time('mysql',true)]),'Không tạo được đơn; mã đơn đã tồn tại.');$id=(int)$wpdb->insert_id;}
@@ -56,7 +57,7 @@ PRIMARY KEY  (id)
     }
     private static function order_history_changes(array $old,array $new,string $action): array {
         $changes=[];
-        $fields=['date'=>'Ngày đơn','status'=>'Trạng thái','carrier'=>'Vận chuyển','tracking'=>'Mã vận đơn','delivery_status'=>'Tiến độ giao hàng','page'=>'Nguồn chốt','salesperson'=>'Người chốt','customer_name'=>'Tên khách','phone1'=>'SĐT 1','phone2'=>'SĐT 2','province'=>'Tỉnh/thành','address'=>'Địa chỉ giao hàng','customer_id'=>'Hồ sơ khách','shipping'=>'Phí ship','total'=>'Tổng đơn','paid_source'=>'Xác nhận thu','receipt_method'=>'Cách nhận tiền','delivery_note'=>'Lưu ý giao hàng','tags'=>'Nhãn','notes'=>'Ghi chú'];
+        $fields=['edit_reason'=>'Lý do sửa','date'=>'Ngày đơn','status'=>'Trạng thái','carrier'=>'Vận chuyển','tracking'=>'Mã vận đơn','delivery_status'=>'Tiến độ giao hàng','page'=>'Nguồn chốt','salesperson'=>'Người chốt','customer_name'=>'Tên khách','phone1'=>'SĐT 1','phone2'=>'SĐT 2','province'=>'Tỉnh/thành','address'=>'Địa chỉ giao hàng','customer_id'=>'Hồ sơ khách','shipping'=>'Phí ship','total'=>'Tổng đơn','paid_source'=>'Xác nhận thu','receipt_method'=>'Cách nhận tiền','delivery_note'=>'Lưu ý giao hàng','tags'=>'Nhãn','notes'=>'Ghi chú'];
         $fmt=static function($v,string $k): string {
             if($k==='paid_source')return $v?'Đã xác nhận':'Chưa xác nhận';
             if($v===null||$v==='')return '—';
@@ -145,14 +146,14 @@ PRIMARY KEY  (id)
         $where=$before?$wpdb->prepare(' WHERE id < %d',$before):'';
         $records=$wpdb->get_results('SELECT * FROM '.self::table('orders').$where.' ORDER BY id DESC LIMIT 2001');$orders=array_map([self::class,'order_row'],array_slice($records,0,2000));
         $cursor=$records[1999]->id??null;
-        $trash=[];foreach($orders as $k=>$o){if(!empty($o['trashed_at'])){$trash[]=array_intersect_key($o,array_flip(['id','code','date','customer_name','total','version','trashed_at']));unset($orders[$k]);}}
+        $orders=array_filter($orders,fn($o)=>self::allow145('view',$o));$trash=[];foreach($orders as $k=>$o){if(!empty($o['trashed_at'])){$trash[]=array_intersect_key($o,array_flip(['id','code','date','customer_name','total','version','trashed_at']));unset($orders[$k]);}}
         $orders=array_values($orders);
         $registry=self::config()['order_lookups']['salesperson']??[];foreach($orders as &$o){if(empty($o['salesperson_id'])){foreach($registry as $v){if(in_array($o['salesperson'],array_merge([$v['name']],$v['aliases']),true)){$o['salesperson_id']=$v['id'];break;}}}}unset($o);$orders=array_map(fn($o)=>self::sales_order_flags($o,$orders),$orders);$summary=['count'=>0,'completed'=>0,'on_hold'=>0,'order_value'=>0,'completed_value'=>0,'received'=>0,'incomplete_money'=>0];
         foreach($orders as $o){$summary['count']++;if($o['total']===null){$summary['incomplete_money']++;}elseif(!in_array($o['status'],['cancelled','refunded','failed'],true)){$summary['order_value']+=$o['total'];}
             if($o['status']==='completed'){$summary['completed']++;$summary['completed_value']+=$o['total']??0;}if($o['status']==='on-hold'){$summary['on_hold']++;}
             foreach($o['payments']??[] as $payment){$summary['received']+=($payment['direction']==='refund'?-1:1)*$payment['amount'];}
         }
-        return ['lookups'=>self::config()['order_lookups']??[],'salesperson_id'=>self::config()['sales_accounts'][get_current_user_id()]??'','trash'=>$trash,'cursor'=>$cursor,'orders'=>self::vtp_ship_order_list($orders),'shipping_vtp'=>self::vtp_ship_public(),'total'=>(int)$wpdb->get_var('SELECT COUNT(*) FROM '.self::table('orders')),'truncated'=>count($records)>2000,'summary'=>$summary,'sources'=>array_values(self::order_sources()),'statuses'=>VLCRM_Orders_Domain::STATUSES,'revision'=>self::config()['revision']];
+        return ['lookups'=>self::carrier_lookups146(),'salesperson_id'=>self::config()['sales_accounts'][get_current_user_id()]??'','trash'=>$trash,'cursor'=>$cursor,'orders'=>self::vtp_ship_order_list($orders),'shipping_vtp'=>self::vtp_ship_public(),'total'=>(int)$wpdb->get_var('SELECT COUNT(*) FROM '.self::table('orders')),'truncated'=>count($records)>2000,'summary'=>$summary,'sources'=>array_values(self::order_sources()),'statuses'=>VLCRM_Orders_Domain::STATUSES,'revision'=>self::config()['revision']];
     }
     public static function order_save($req): array {
         global $wpdb;$b=$req->get_json_params();$in=$b['order']??null;self::check(is_array($in)&&strlen(wp_json_encode($in))<=1000000,'Dữ liệu đơn không hợp lệ.');$id=(int)($in['id']??0);
@@ -161,10 +162,12 @@ PRIMARY KEY  (id)
             if(!$id&&$request!==''){self::check((bool)preg_match('/^[a-zA-Z0-9-]{12,80}$/D',$request),'Mã yêu cầu không hợp lệ.');$r=$wpdb->get_row($wpdb->prepare('SELECT * FROM '.self::table('order_requests').' WHERE id=%s',$request));if($r){self::check((int)$r->actor===get_current_user_id()&&$r->hash===$requestHash,'Yêu cầu đã được lưu với nội dung khác. Hãy tải lại đơn đã tạo.');$saved=self::order_get((int)$r->order_id);$wpdb->query('COMMIT');return ['order'=>$saved,'duplicate'=>true];}}
             if(!$id&&!empty($b['draft_id'])){$draftRow=self::sales_draft(VLCRM_Domain::text($b['draft_id']),true);if((int)$draftRow->order_id){$saved=self::order_get((int)$draftRow->order_id);$wpdb->query('COMMIT');return ['order'=>$saved,'duplicate'=>true];}self::check((int)$draftRow->version===(int)($b['draft_version']??0),'Nháp đã đổi; tải lại trước khi tạo đơn.');}
             $old=$id?self::order_get($id,true):null;self::check(!$id||$old,'Không tìm thấy đơn.');self::check(!$old||(int)($in['version']??0)===$old['version'],'Đơn đã đổi, hãy tải lại.');
+            if($old)self::guard145('edit',$old);else self::guard145('create');
             $allowed=['code','date','customer_name','phone1','phone2','address','province','lead_source','page','tags','salesperson','carrier','tracking','delivery_status','notes','status','paid_source','receipt_method','delivery_note','shipping','order_discount','items','manual_lock','customer_id'];
             $p=array_merge($old??[],array_intersect_key($in,array_flip($allowed)));
             if(array_key_exists('page',$in)&&!array_key_exists('lead_source',$in)){$p['lead_source']=$in['page'];}elseif(array_key_exists('lead_source',$in)&&!array_key_exists('page',$in)){$p['page']=$in['lead_source'];}
             $customerId=(int)($p['customer_id']??0);self::check($customerId>=0&&(!$customerId||self::customer_get($customerId)!==null),'Hồ sơ khách hàng không tồn tại.');if(array_key_exists('customer_id',$p)){$p['customer_id']=$customerId;}
+            if(!$old&&empty($p['salesperson'])&&self::member145())$p['salesperson']=self::member145()['name'];
             $p['salesperson_id']=($p['salesperson']??'')===($old['salesperson']??'')?($old['salesperson_id']??''):'';foreach($config['order_lookups']['salesperson']??[] as $person){if(($p['salesperson']??'')===$person['name']){$p['salesperson_id']=$person['id'];break;}}$p['historical']=$old['historical']??false;$p['source_id']=$old['source_id']??'';$p['payments']=$old['payments']??[];
             if(!$old){$p['code']=strtoupper(VLCRM_Domain::text($p['code']??''));if($p['code']===''){
                 $day=VLCRM_Orders_Domain::date($p['date']??'');$month=substr($day,0,7);$abbr=strtoupper(VLCRM_Domain::text($in['source_abbr']??'CZ'));self::check((bool)preg_match('/^[A-Z0-9]{2,8}$/D',$abbr),'Mã nguồn cần 2–8 chữ/số.');

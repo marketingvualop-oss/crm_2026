@@ -132,7 +132,7 @@ KEY order_id (order_id)
             }
             $p=!empty($l['sku'])?self::sku(strtoupper($l['sku'])):null;if(!$p)$warnings[]=$prefix.'SKU chưa khớp danh mục.';elseif(empty($p['active'])||$p['stock_mode']==='out'||($p['stock_mode']==='quantity'&&$p['qty']<=0))$warnings[]=$prefix.'sản phẩm hết hàng hoặc ngừng kinh doanh.';
         }
-        $orders=array_map([self::class,'order_row'],$wpdb->get_results('SELECT * FROM '.self::table('orders').' ORDER BY id DESC LIMIT 5001'));$orders=array_values(array_filter($orders,fn($o)=>empty($o['trashed_at'])));self::check(count($orders)<=5000,'Vượt giới hạn 5.000 đơn đối chiếu; cần phân trang máy chủ.');
+        $orders=array_map([self::class,'order_row'],$wpdb->get_results('SELECT * FROM '.self::table('orders').' ORDER BY id DESC LIMIT 5001'));$orders=array_values(array_filter($orders,fn($o)=>self::allow145('view',$o)&&empty($o['trashed_at'])));self::check(count($orders)<=5000,'Vượt giới hạn 5.000 đơn đối chiếu; cần phân trang máy chủ.');
         $ps=array_filter([self::phone_key($o['phone1']??''),self::phone_key($o['phone2']??'')]);$skus=array_filter(array_column($o['items']??[],'sku'));$day=$o['date']??'';
         foreach($orders as $x){if($x['id']===(int)($o['id']??0)||in_array($x['status'],['cancelled','refunded','failed'],true))continue;
             if($ps&&array_intersect($ps,array_filter([self::phone_key($x['phone1']),self::phone_key($x['phone2'])]))&&array_intersect($skus,array_column($x['items'],'sku'))&&abs(strtotime($day.' UTC')-strtotime($x['date'].' UTC'))<=86400){$duplicates[]=['id'=>$x['id'],'code'=>$x['code'],'date'=>$x['date'],'status'=>$x['status']];}}
@@ -222,7 +222,7 @@ KEY order_id (order_id)
     }
     public static function print_preview($req): array {
         $b=$req->get_json_params();$ids=$b['ids']??[];self::check(is_array($ids)&&count($ids)>0&&count($ids)<=50,'Chọn 1–50 đơn để in.');$out=[];
-        foreach(array_unique(array_map('intval',$ids)) as $id){$o=self::order_get($id);self::check($o!==null&&empty($o['trashed_at']),'Không tìm thấy đơn in.');$out[]=['order'=>self::print_values($o),'hash'=>self::print_hash($o),'id'=>$id];}return ['orders'=>$out,'template'=>self::print_template(),'store'=>self::store_profile()];
+        foreach(array_unique(array_map('intval',$ids)) as $id){$o=self::order_get($id);self::guard145('print',$o);self::check($o!==null&&empty($o['trashed_at']),'Không tìm thấy đơn in.');$out[]=['order'=>self::print_values($o),'hash'=>self::print_hash($o),'id'=>$id];}return ['orders'=>$out,'template'=>self::print_template(),'store'=>self::store_profile()];
     }
     public static function print_confirm($req): array {
         global $wpdb;$b=$req->get_json_params();self::check(!empty($b['confirmed']),'Xác nhận sau khi in thành công.');$token=VLCRM_Domain::text($b['event_id']??'');self::check((bool)preg_match('/^[a-zA-Z0-9-]{12,80}$/D',$token),'Mã lần in không hợp lệ.');

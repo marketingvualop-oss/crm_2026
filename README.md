@@ -1,6 +1,6 @@
 # Vua Lốp CRM
 
-WordPress plugin source repository. Latest committed source: **V1.4.4**.
+WordPress plugin source repository. Latest committed source: **V1.4.6 (test)**.
 
 ## Layout
 
@@ -11,3 +11,5 @@ WordPress plugin source repository. Latest committed source: **V1.4.4**.
 - `vualop-crm.php` — plugin entry point
 
 Build the installable ZIP with the `vualop-crm/` folder at the archive root. Do not commit production exports, customer/order databases, API tokens, or WordPress credentials.
+
+See [V1.4.6 release notes](docs/V1.4.6.md) for setup and validation limits.
