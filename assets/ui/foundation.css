@@ -1,0 +1,45 @@
+/* Canonical visual contract. Legacy vc/og/vs hooks remain for business behavior. */
+#vlcrm-app{
+ --ui-navy:#173455;--ui-accent:#254f7b;--ui-ink:#21344b;--ui-muted:#65788d;
+ --ui-canvas:#f2f5f9;--ui-surface:#fff;--ui-soft:#f7f9fc;--ui-edge:#e1e8f0;
+ --ui-space-1:4px;--ui-space-2:8px;--ui-space-3:12px;--ui-space-4:16px;--ui-space-5:20px;--ui-space-6:24px;
+ --ui-radius-control:9px;--ui-radius-card:16px;--ui-radius-panel:20px;
+ --ui-shadow:0 3px 16px #17345507;--ui-shadow-popup:0 18px 60px #17345524;
+ --ui-fast:130ms;--ui-normal:200ms;--ui-panel:240ms;--ui-ease:cubic-bezier(.2,.75,.25,1);
+ --ink:var(--ui-ink);--muted:var(--ui-muted);--line:var(--ui-edge);--bg:var(--ui-canvas);
+ --blue:var(--ui-navy);--sm-surface:var(--ui-surface);--sm-soft:var(--ui-soft);--sm-shadow:var(--ui-shadow);--sm-hover:#edf3f9;
+}
+#vlcrm-app .ui-app{background:var(--ui-canvas)}
+#vlcrm-app .ui-sidebar{background:var(--ui-surface);border-color:var(--ui-edge);color:var(--ui-muted)}
+#vlcrm-app .ui-header{background:var(--ui-surface);border-color:var(--ui-edge);box-shadow:var(--ui-shadow)}
+#vlcrm-app .ui-page{position:relative;min-width:0}
+#vlcrm-app .ui-section{background:var(--ui-surface);border-color:var(--ui-edge);border-radius:var(--ui-radius-card);box-shadow:var(--ui-shadow)}
+#vlcrm-app .ui-section-heading{display:flex;align-items:center;justify-content:space-between;gap:var(--ui-space-4)}
+#vlcrm-app .ui-section-heading h2{font-size:18px;line-height:1.4;margin:0}
+#vlcrm-app .ui-toolbar{display:flex;align-items:center;flex-wrap:wrap;gap:var(--ui-space-2)}
+#vlcrm-app .ui-kpis{gap:var(--ui-space-3)}
+#vlcrm-app .ui-kpi{border-color:var(--ui-edge);box-shadow:var(--ui-shadow)}
+#vlcrm-app .ui-split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:var(--ui-space-5)}
+#vlcrm-app .vc-btn{border-color:var(--ui-edge);color:var(--ui-ink);border-radius:var(--ui-radius-control);transition:background-color var(--ui-fast),color var(--ui-fast),border-color var(--ui-fast)}
+#vlcrm-app .vc-btn:hover{background:var(--ui-soft);border-color:#c7d6e5;color:var(--ui-navy)}
+#vlcrm-app .vc-btn.primary{color:#fff;background:var(--ui-navy);border-color:var(--ui-navy)}
+#vlcrm-app .vc-btn.primary:hover{background:var(--ui-accent);border-color:var(--ui-accent);color:#fff}
+#vlcrm-app .ui-sidebar nav .vc-menu-group>button{color:#52647a}
+#vlcrm-app .ui-sidebar nav .vc-menu-group>button:is(:hover,:focus-visible){background:#edf3f9;color:var(--ui-navy)}
+#vlcrm-app .ui-sidebar nav .vc-menu-group>button.active:is(:hover,:focus-visible),#vlcrm-app .ui-sidebar nav .vc-menu-group>button.active{background:var(--ui-navy);color:white}
+#vlcrm-app .ui-sidebar nav .vc-menu-group>button svg{color:inherit}
+#vlcrm-app .ui-sidebar .vc-side-bottom{color:var(--ui-ink)}
+#vlcrm-app .ui-sidebar .vc-side-bottom small{color:var(--ui-muted)!important}
+#vlcrm-app .ui-header .vc-account>summary{background:var(--ui-soft);color:var(--ui-ink)}
+#vlcrm-app .ui-kpi>div,#vlcrm-app .ui-kpi small{color:var(--ui-muted)}
+#vlcrm-app .ui-kpi strong{color:var(--ui-ink)}
+#vlcrm-app .ui-section .vc-card-head{border-color:var(--ui-edge)}
+#vlcrm-app.loading135 #vc-page::before{position:absolute;inset:0 0 auto;height:3px;margin:0;z-index:2;pointer-events:none;border-radius:2px}
+#vlcrm-app .ov-welcome{margin:4px 0 var(--ui-space-6)}
+#vlcrm-app .ov-welcome h1{font-size:26px}
+#vlcrm-app .ov-focus>div{background:var(--ui-soft);border:1px solid var(--ui-edge)}
+#vlcrm-app .ui-section :is(h2,h3){color:var(--ui-ink)}
+#vlcrm-app .ui-page .ui-section+ .ui-section{margin-top:var(--ui-space-5)}
+#vlcrm-app .ui-split>.ui-section+.ui-section{margin-top:0}
+@media(max-width:760px){#vlcrm-app .ui-split{grid-template-columns:minmax(0,1fr)}}
+@media(prefers-reduced-motion:reduce){#vlcrm-app .vc-btn{transition:none}}

@@ -19,6 +19,7 @@ async function render(){const el=$('#vl-team');if(!el)return;try{data=await api(
 function paint(){const el=$('#vl-team');if(!el)return;
 const team=Object.entries(data.team||{}),active=team.filter(([,m])=>m.uid&&!m.locked&&!m.missing).length;
 el.className='ac-workspace';el.innerHTML=`<div class="ac-heading"><div><small>QUẢN TRỊ ĐỘI NGŨ</small><h2>Tài khoản</h2><p>Một tài khoản WordPress · một hồ sơ nhân sự CRM</p></div>${btn('personal','Hồ sơ của tôi')}${btn('new','+ Thêm tài khoản',true)}</div><div class="ac-stats"><div><span>Nhân sự</span><b>${team.length}</b></div><div><span>Đang hoạt động</span><b>${active}</b></div><div><span>Chờ kích hoạt</span><b>${team.filter(([,m])=>!m.uid&&!m.locked).length}</b></div><div><span>Tạm khóa</span><b>${team.filter(([,m])=>m.locked).length}</b></div></div><nav class="ac-tabs" aria-label="Quản lý tài khoản">${Object.entries({staff:'Nhân sự',roles:'Vai trò & phân quyền',logs:'Nhật ký hoạt động',settings:'Cài đặt'}).map(([k,v])=>btn('tab:'+k,v,tab===k,`aria-current="${tab===k?'page':'false'}"`)).join('')}</nav><article class="vc-card vc-pad ac-section"><div id="ac-message" class="vc-alert error" hidden role="alert"></div>${content(team)}</article>`;
+window.VLCRMMotion?.decorate(el);
 }
 function content(team){
  if(tab==='staff'){

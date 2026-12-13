@@ -128,9 +128,11 @@ UNIQUE KEY site_remote (site_id,remote_id)
             if($can_pick_logo){wp_enqueue_media();$sales_deps[]='media-editor';}
             wp_enqueue_script('vlcrm-sales',$url.'assets/sales.js',$sales_deps,VLCRM_ASSET_VERSION,true);
             wp_enqueue_style('vlcrm-sales',$url.'assets/sales.css',['vlcrm-order-grid'],VLCRM_ASSET_VERSION);
-            wp_enqueue_script('vlcrm',$url.'assets/admin.js',['vlcrm-xlsx','vlcrm-orders','vlcrm-order-grid','vlcrm-sales'],VLCRM_ASSET_VERSION,true);
+            wp_enqueue_script('vlcrm-motion',$url.'assets/ui/motion.js',[],VLCRM_ASSET_VERSION,true);
+            wp_enqueue_script('vlcrm',$url.'assets/admin.js',['vlcrm-xlsx','vlcrm-orders','vlcrm-order-grid','vlcrm-sales','vlcrm-motion'],VLCRM_ASSET_VERSION,true);
             wp_enqueue_style('vlcrm-workspace',$url.'assets/workspace.css',['vlcrm-sales'],VLCRM_ASSET_VERSION);
             wp_enqueue_style('vlcrm-soft-modern',$url.'assets/soft-modern.css',['vlcrm-workspace'],VLCRM_ASSET_VERSION);
+            wp_enqueue_style('vlcrm-ui-foundation',$url.'assets/ui/foundation.css',['vlcrm-soft-modern'],VLCRM_ASSET_VERSION);
             wp_enqueue_script('vlcrm-workspace',$url.'assets/workspace.js',['vlcrm'],VLCRM_ASSET_VERSION,true);
             wp_enqueue_script('vlcrm-team',$url.'assets/team.js',['vlcrm-workspace'],VLCRM_ASSET_VERSION,true);
             wp_enqueue_script('vlcrm-accounts',$url.'assets/accounts.js',['vlcrm-team'],VLCRM_ASSET_VERSION,true);
