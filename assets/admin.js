@@ -432,9 +432,9 @@ if(!current){root.innerHTML=html;}else{
  const t=document.createElement('template');t.innerHTML=html;const next=t.content;
  current.className=next.querySelector('.vc-shell').className;
  const sidebar=current.querySelector('.vc-sidebar'),nextSide=next.querySelector('.vc-sidebar');
- if(sidebar.innerHTML!==nextSide.innerHTML)sidebar.innerHTML=nextSide.innerHTML;
- current.querySelector('.vc-topbar').innerHTML=next.querySelector('.vc-topbar').innerHTML;
- current.querySelector('.vc-content').innerHTML=next.querySelector('.vc-content').innerHTML;
+ if(sidebar.innerHTML!==nextSide.innerHTML)sidebar.replaceChildren(...nextSide.childNodes);
+ current.querySelector('.vc-topbar').replaceChildren(...next.querySelector('.vc-topbar').childNodes);
+ current.querySelector('.vc-content').replaceChildren(...next.querySelector('.vc-content').childNodes);
  root.querySelector('#vc-modal-host').replaceChildren();
 }
 window.VLCRMMotion?.decorate(root);

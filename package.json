@@ -2,7 +2,7 @@
   "private": true,
   "name": "vualop-crm-checks",
   "scripts": {
-    "test": "node tests/qa144.cjs && node tests/qa147ui.cjs && node tests/qa147release.cjs && node tests/qa147notice.cjs && node tests/qa147php.cjs"
+    "test": "node tests/qa144.cjs && node tests/qa147ui.cjs && node tests/qa147release.cjs && node tests/qa147notice.cjs && node tests/qa147php.cjs && node tests/qa148perf.cjs"
   },
   "devDependencies": {
     "jsdom": "26.1.0",

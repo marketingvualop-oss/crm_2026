@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Vua Lốp CRM
  * Description: CRM sản phẩm, đơn hàng, khách hàng, bảng giá, tồn kho và đồng bộ WooCommerce.
- * Version: 1.4.7
+ * Version: 1.4.8
  * Requires at least: 6.5
  * Requires PHP: 8.1
  * Author: Vua Lốp
@@ -10,8 +10,8 @@
  * Text Domain: vualop-crm
  */
 if (!defined('ABSPATH')) { exit; }
-define('VLCRM_VERSION', '1.4.7');
-define('VLCRM_ASSET_VERSION', '1.4.7.20261214-navy');
+define('VLCRM_VERSION', '1.4.8');
+define('VLCRM_ASSET_VERSION', '1.4.8.20261214-navy');
 // Internal migrations are independent of the public preview release number.
 define('VLCRM_SCHEMA_VERSION', '20261117.128');
 define('VLCRM_DIR', plugin_dir_path(__FILE__));
