@@ -1,0 +1,13 @@
+{
+  "private": true,
+  "name": "vualop-crm-checks",
+  "scripts": {
+    "test": "node tests/qa144.cjs && node tests/qa147ui.cjs && node tests/qa147release.cjs && node tests/qa147notice.cjs && node tests/qa147php.cjs"
+  },
+  "devDependencies": {
+    "jsdom": "26.1.0",
+    "css-tree": "3.1.0",
+    "php-parser": "3.2.5",
+    "php-wasm": "0.2.0"
+  }
+}

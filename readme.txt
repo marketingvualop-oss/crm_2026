@@ -2,9 +2,8 @@
 Contributors: vualop
 Tags: crm, inventory, tires, google-sheets, woocommerce
 Requires at least: 6.5
-Tested up to: 7.1
 Requires PHP: 8.1
-Stable tag: 1.4.6
+Stable tag: 1.4.7
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -12,8 +11,8 @@ V1.4.0: Xem docs/V1.4.0.md trước khi đồng bộ. Vessa Navy · Sản phẩm
 
 == Cài đặt và chuyển từ các bản trước ==
 1. Sao lưu cơ sở dữ liệu và plugin đang dùng.
-2. WordPress > Plugin > Thêm mới > Tải plugin lên > chọn vualop-crm-1.4.1.zip > thay thế plugin hiện tại. Giữ thư mục vualop-crm.
-3. Mở CRM và kiểm tra V1.3.5. Không cần gỡ hoặc xóa dữ liệu.
+2. WordPress > Plugin > Thêm mới > Tải plugin lên > chọn vualop-crm-1.4.7.zip > thay thế plugin hiện tại. Giữ thư mục vualop-crm.
+3. Mở CRM và kiểm tra V1.4.7. Không cần gỡ hoặc xóa dữ liệu.
 4. Nâng cấp gộp khai báo Nguồn khách vào Nguồn chốt; các đơn cũ ưu tiên Page/kênh đã có, nếu trống lấy Nguồn khách. File cũ vẫn đọc được.
 5. Mở lại bản xem trước import sau nâng cấp nếu cấu hình đã thay đổi.
 

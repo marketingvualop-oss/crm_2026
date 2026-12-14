@@ -57,11 +57,13 @@ trait VLCRM_Accounts {
  }
  private static function identity_save146(array $b): array {
   global $wpdb;
-  self::check(current_user_can('manage_options')&&current_user_can('edit_users'),'Chỉ quản trị viên được quản lý nhân sự.');
+  self::check(current_user_can('manage_options')||self::manager147(),'Không có quyền quản lý nhân sự.');
   $wpdb->query('START TRANSACTION');
   try {
    $c=self::lock_config();$team=self::team145();self::check(($b['revision']??'')===hash('sha256',wp_json_encode($team)),'Danh sách nhân sự đã thay đổi; tải lại.');
    $key=sanitize_key($b['key']??'');$old=$key?($team[$key]??null):null;self::check(!$key||$old,'Hồ sơ không tồn tại.');
+   self::check(self::can_target147($old),'Không được quản lý tài khoản cùng cấp hoặc cấp cao hơn.');
+   if(!current_user_can('manage_options')){self::check(empty($b['manager']),'Manager chỉ quản lý Executive.');$b['rights']=array_replace(self::defaults145(),$old['rights']??[]);self::check(empty($b['link_uid']),'Chỉ Admin liên kết tài khoản WordPress.');}
    $key=$key?:'member_'.wp_generate_uuid4();$m=$old??[];
    $m['name']=sanitize_text_field($b['name']??'');$m['phone']=sanitize_text_field($b['phone']??'');$m['email']=sanitize_email($b['email']??'');$m['manager']=!empty($b['manager']);$m['locked']=!empty($b['locked']);$m['color']=sanitize_hex_color($b['color']??'')?:'';
    self::check($m['name']!==''&&strlen($m['name'])<=150,'Cần tên nhân sự, tối đa 150 byte.');
@@ -74,7 +76,7 @@ trait VLCRM_Accounts {
    }
    foreach($team as $k=>$other)if($k!==$key)self::check(($other['name']??'')!==$m['name'],'Tên nhân sự đã có.');
    if(!$uid&&!empty($b['create'])){
-    self::check(current_user_can('create_users'),'Không có quyền tạo người dùng WordPress.');
+    self::check(current_user_can('create_users')||self::manager147(),'Không có quyền tạo nhân sự.');
     self::check(!$m['locked']&&is_email($m['email'])&&strtolower($m['email'])!=='xuan.vualop@gmail.com','Cần email thật và trạng thái hoạt động để tạo tài khoản.');
     self::check(!email_exists($m['email']),'Email đã tồn tại; dùng Liên kết WordPress.');
     $login=sanitize_user($b['login']??'',true);self::check($login!==''&&validate_username($login)&&!username_exists($login),'Tên đăng nhập trống, không hợp lệ hoặc đã dùng.');
@@ -101,8 +103,10 @@ trait VLCRM_Accounts {
    foreach($groups as $key=>$v){$color=sanitize_hex_color($b['groups'][$key]??'');self::check((bool)$color,'Màu nhóm không hợp lệ.');$groups[$key]=$color;}
    update_option('vlcrm_carrier_groups146',$groups,false);self::audit('carrier.groups.save',0,['groups'=>$groups]);return ['saved'=>true,'groups'=>$groups];
   }
+  if($op==='dashboard')return self::dashboard147($b);
+  if($op==='password_update')return self::password147($b);
   if($op==='account_save')return self::identity_save146($b);
-  if(in_array($op,['roles_save','policy_save','session_end','transfer_preview','transfer_apply','wp_users'],true))self::check($admin,'Chỉ Admin được thực hiện.');
+  if(in_array($op,['roles_save','policy_save','wp_users'],true))self::check($admin,'Chỉ Admin được thực hiện.');
   if($op==='roles_save'){
    self::check(($b['revision']??'')===hash('sha256',wp_json_encode(self::roles146())),'Bộ quyền đã thay đổi.');
    $roles=[self::validate_rights146($b['roles'][0]??[]),self::validate_rights146($b['roles'][1]??[])];
@@ -115,7 +119,7 @@ trait VLCRM_Accounts {
    self::audit('team.policy.save',0,['session_hours'=>$hours,'reminders'=>$times]);return ['saved'=>true];
   }
   if($op==='session_end'){
-   $target=absint($b['uid']??0);self::check($target&&$target!==$uid&&self::member_for146($target),'Chọn nhân sự CRM khác.');self::check(!user_can($target,'manage_options'),'Không đăng xuất Admin.');
+   $target=absint($b['uid']??0);self::check((current_user_can('manage_options')||self::manager147())&&self::can_target147(self::member_for146($target)),'Không có quyền với tài khoản này.');self::check($target&&$target!==$uid&&self::member_for146($target),'Chọn nhân sự CRM khác.');self::check(!user_can($target,'manage_options'),'Không đăng xuất Admin.');
    WP_Session_Tokens::get_instance($target)->destroy_all();self::audit('team.session.end',0,['uid'=>$target]);return ['saved'=>true];
   }
   if($op==='wp_users'){
@@ -135,15 +139,15 @@ trait VLCRM_Accounts {
   }
   if($op==='avatar_save')return self::avatar_save146($b);
   if($op==='accounts'){
-   self::check($admin,'Chỉ Admin xem toàn bộ danh sách tài khoản.');
+   self::check($admin||self::manager147(),'Chỉ Admin hoặc Manager xem nhân sự.');
    $page=max(1,absint($b['page']??1));$q=sanitize_text_field($b['query']??'');$action=sanitize_text_field($b['action']??'');
-   $where=' WHERE 1=1';$args=[];
+   $where=' WHERE 1=1';$args=[];if(!$admin){$actors=[get_current_user_id()];foreach(self::visible_team147() as $m)if(!empty($m['uid']))$actors[]=(int)$m['uid'];$where.=' AND actor IN ('.implode(',',array_unique($actors)).')';}
    if($q!==''){$where.=' AND (action LIKE %s OR actor IN (SELECT ID FROM '.$wpdb->users.' WHERE display_name LIKE %s))';$args[]='%'.$wpdb->esc_like($q).'%';$args[]='%'.$wpdb->esc_like($q).'%';}
    if($action!==''){$where.=' AND action=%s';$args[]=$action;}
-   $sql='SELECT id,actor,action,created_at FROM '.self::table('audit').$where.' ORDER BY id DESC LIMIT 21 OFFSET '.(($page-1)*20);
+   $sql='SELECT id,actor,action,product_id,created_at,LEFT(detail,1024) AS head FROM '.self::table('audit').$where.' ORDER BY id DESC LIMIT 21 OFFSET '.(($page-1)*20);
    $rows=$wpdb->get_results($args?$wpdb->prepare($sql,...$args):$sql);$more=count($rows)>20;
-   $logs=array_map(fn($r)=>['id'=>(int)$r->id,'actor'=>get_userdata($r->actor)->display_name??'Tài khoản đã xóa','action'=>$r->action,'time'=>$r->created_at],array_slice($rows,0,20));
-   $team=self::team145();return ['team'=>self::team_view146(),'revision'=>hash('sha256',wp_json_encode($team)),'roles'=>self::roles146(),'role_revision'=>hash('sha256',wp_json_encode(self::roles146())),'logs'=>$logs,'more'=>$more,'page'=>$page,'hours'=>(int)get_option('vlcrm_session146',24),'times'=>get_option('vlcrm_remind145',['pending'=>15,'on-hold'=>120]),'wp_url'=>admin_url('users.php')];
+   $logs=array_map(fn($r)=>['id'=>(int)$r->id,'actor'=>get_userdata($r->actor)->display_name??'Tài khoản đã xóa','action'=>$r->action,'time'=>$r->created_at,'object'=>self::journal_object147($r)],array_slice($rows,0,20));
+   $team=self::team145();return ['admin'=>$admin,'manager'=>self::manager147(),'team'=>self::visible_team147(),'revision'=>hash('sha256',wp_json_encode($team)),'roles'=>self::roles146(),'role_revision'=>hash('sha256',wp_json_encode(self::roles146())),'logs'=>$logs,'more'=>$more,'page'=>$page,'hours'=>(int)get_option('vlcrm_session146',24),'times'=>get_option('vlcrm_remind145',['pending'=>15,'on-hold'=>120]),'wp_url'=>admin_url('users.php')];
   }
   self::check($op==='personal','Thao tác không hợp lệ.');
   $u=wp_get_current_user();$member=self::member_for146($uid);$sid=$member['sid']??(self::config()['sales_accounts'][$uid]??'');
@@ -162,14 +166,14 @@ trait VLCRM_Accounts {
   $url=wp_get_attachment_image_url($id,'thumbnail')?:$upload['url'];update_user_meta(get_current_user_id(),'vlcrm_avatar146',$url);self::audit('team.avatar.save',0,['uid'=>get_current_user_id(),'attachment'=>$id]);return ['avatar'=>$url];
  }
  private static function transfer146(array $b): array {
-  global $wpdb;$source=self::member_for146(absint($b['from']??0));$target=self::member_for146(absint($b['to']??0));
+  global $wpdb;self::check(current_user_can('manage_options')||self::manager147(),'Không có quyền chuyển giao.');$source=self::member_for146(absint($b['from']??0));$target=self::member_for146(absint($b['to']??0));
   self::check($source&&$target&&$source['uid']!==$target['uid']&&empty($target['locked']),'Chọn hai tài khoản CRM khác nhau, người nhận đang hoạt động.');
-  $c=self::config();self::check(!empty($source['sid'])&&!empty($target['sid']),'Cả hai tài khoản cần liên kết người chốt.');
+  self::check(current_user_can('manage_options')||(self::can_target147($source)&&self::can_target147($target)),'Manager chỉ chuyển giao giữa các Executive.');$c=self::config();self::check(!empty($source['sid'])&&!empty($target['sid']),'Cả hai tài khoản cần liên kết người chốt.');
   $apply=$b['op']==='transfer_apply';$entries=$b['entries']??[];
   if($apply){self::check(!empty($b['confirmed'])&&count($entries)>0&&count($entries)<=200,'Xác nhận chuyển tối đa 200 đơn mỗi lần.');$wpdb->query('START TRANSACTION');}
   try{
-   if($apply){self::lock_config();self::check(($b['revision']??'')===hash('sha256',wp_json_encode(self::team145())),'Nhân sự đã đổi; xem trước lại.');foreach($entries as $e){$o=self::order_get(absint($e['id']),true);self::check($o&&$o['version']===(int)$e['version']&&empty($o['trashed_at'])&&in_array($o['status'],['pending','on-hold','processing'],true),'Đơn đã đổi hoặc không còn mở, xem trước lại.');self::check(($o['salesperson_id']??'')===$source['sid']||($o['salesperson']??'')===$source['name'],'Đơn không thuộc nhân sự chuyển.');$p=$o;$p['salesperson']=$target['name'];$p['salesperson_id']=$target['sid'];self::order_store($p,$o,'order.team.transfer');}self::audit('team.transfer',0,['from'=>$source['uid'],'to'=>$target['uid'],'count'=>count($entries)]);$wpdb->query('COMMIT');return ['count'=>count($entries)];}
-   $out=[];$before=0;do{$rows=$wpdb->get_results('SELECT * FROM '.self::table('orders').($before?' WHERE id < '.(int)$before:'').' ORDER BY id DESC LIMIT 500');foreach($rows as $r){$before=(int)$r->id;$o=self::order_row($r);if(empty($o['trashed_at'])&&in_array($o['status'],['pending','on-hold','processing'],true)&&(($o['salesperson_id']??'')===$source['sid']||($o['salesperson']??'')===$source['name']))$out[]=['id'=>$o['id'],'code'=>$o['code'],'version'=>$o['version']];if(count($out)>=201)break;}}while(count($rows)===500&&count($out)<201);
+   if($apply){self::lock_config();self::check(($b['revision']??'')===hash('sha256',wp_json_encode(self::team145())),'Nhân sự đã đổi; xem trước lại.');foreach($entries as $e){$o=self::order_get(absint($e['id']),true);self::check($o&&$o['version']===(int)$e['version']&&empty($o['trashed_at'])&&in_array($o['status'],['pending','on-hold','processing'],true),'Đơn đã đổi hoặc không còn mở, xem trước lại.');self::check(!empty($o['assigned_user_id'])?(int)$o['assigned_user_id']===(int)$source['uid']:(($o['salesperson_id']??'')===$source['sid']||($o['salesperson']??'')===$source['name']),'Đơn không thuộc nhân sự chuyển.');$p=$o;$p['assigned_user_id']=(int)$target['uid'];self::order_store($p,$o,'order.team.transfer');}self::audit('team.transfer',0,['from'=>$source['uid'],'to'=>$target['uid'],'count'=>count($entries)]);$wpdb->query('COMMIT');return ['count'=>count($entries)];}
+   $out=[];$before=0;do{$rows=$wpdb->get_results('SELECT * FROM '.self::table('orders').($before?' WHERE id < '.(int)$before:'').' ORDER BY id DESC LIMIT 500');foreach($rows as $r){$before=(int)$r->id;$o=self::order_row($r);if(empty($o['trashed_at'])&&in_array($o['status'],['pending','on-hold','processing'],true)&&(!empty($o['assigned_user_id'])?(int)$o['assigned_user_id']===(int)$source['uid']:(($o['salesperson_id']??'')===$source['sid']||($o['salesperson']??'')===$source['name'])))$out[]=['id'=>$o['id'],'code'=>$o['code'],'version'=>$o['version']];if(count($out)>=201)break;}}while(count($rows)===500&&count($out)<201);
    return ['entries'=>array_slice($out,0,200),'more'=>count($out)>200,'revision'=>hash('sha256',wp_json_encode(self::team145()))];
   }catch(Throwable $e){if($apply)$wpdb->query('ROLLBACK');throw $e;}
  }

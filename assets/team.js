@@ -17,8 +17,12 @@ function show(x,test=false){
  const t=x.title+' · '+x.code,body=x.actor+(p.money&&x.total!=null?' · '+Number(x.total).toLocaleString('vi-VN')+' đ':'');
  if(p.toast||test){
  let host=$('#vl-pop');if(!host){host=document.createElement('div');host.id='vl-pop';$('#vlcrm-app').append(host)}
- const b=document.createElement('button');b.innerHTML='<strong>'+esc(t)+'</strong><br>'+esc(body);host.prepend(b);
- let timer;const start=()=>timer=setTimeout(()=>b.remove(),6000);start();b.onmouseenter=()=>clearTimeout(timer);b.onmouseleave=start;b.onclick=()=>{b.remove();if(x.order)openOrder(x.order)};
+ const b=document.createElement('div');b.className='ui-notice';b.setAttribute('role','status');b.innerHTML='<strong>'+esc(t)+'</strong><p>'+esc(body)+'</p><footer><button type="button" data-notice-view>Xem đơn</button><button type="button" data-notice-read>Đã xem</button></footer>';host.prepend(b);
+ const remove=()=>window.VLCRMMotion?window.VLCRMMotion.dismiss(b,()=>b.remove()):b.remove();
+ let timer;const start=()=>timer=setTimeout(remove,6500);start();b.onmouseenter=()=>clearTimeout(timer);b.onmouseleave=start;
+ b.querySelector('[data-notice-view]').onclick=()=>{remove();if(x.order)openOrder(x.order)};
+ b.querySelector('[data-notice-read]').onclick=async()=>{try{if(Number.isInteger(x.id)){data=await call('one',{id:x.id});badge()}remove()}catch(e){b.querySelector('p').textContent=e.message}};
+
  }
  if(p.desktop&&window.Notification?.permission==='granted'){try{const n=new Notification(t,{body,tag:'vlcrm-'+x.id});n.onclick=()=>{window.focus();if(x.order)openOrder(x.order)}}catch{}}
  if(p.sound&&(test||x.title==='Đơn mới')&&ctx?.state==='running'){const o=ctx.createOscillator(),g=ctx.createGain();g.gain.value=.05;o.connect(g);g.connect(ctx.destination);o.start();o.stop(ctx.currentTime+.17)}

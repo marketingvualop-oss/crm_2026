@@ -3,6 +3,7 @@ if (!defined('ABSPATH')) { exit; }
 final class VLCRM_Plugin {
     use VLCRM_Team;
     use VLCRM_Accounts;
+    use VLCRM_Workspace147;
     use VLCRM_Catalog_Sources;
     use VLCRM_WooCommerce;
     use VLCRM_Viettel_Post;
@@ -88,6 +89,7 @@ UNIQUE KEY site_remote (site_id,remote_id)
         update_option('vlcrm_schema',VLCRM_SCHEMA_VERSION,false);
     }
     public static function boot(): void {
+        self::boot147();
         foreach(['vlcrm_sales_manager'=>'Sales Manager','vlcrm_sales_executive'=>'Sales Executive'] as $role=>$name)if(!get_role($role))add_role($role,$name,['read'=>true]);
         if(!get_role('vlcrm_sales145'))add_role('vlcrm_sales145','Vua Lốp · Sales',['read'=>true]);
         add_filter('wp_authenticate_user',static function($u){
@@ -128,15 +130,16 @@ UNIQUE KEY site_remote (site_id,remote_id)
             if($can_pick_logo){wp_enqueue_media();$sales_deps[]='media-editor';}
             wp_enqueue_script('vlcrm-sales',$url.'assets/sales.js',$sales_deps,VLCRM_ASSET_VERSION,true);
             wp_enqueue_style('vlcrm-sales',$url.'assets/sales.css',['vlcrm-order-grid'],VLCRM_ASSET_VERSION);
+            wp_enqueue_script('vlcrm-dashboard',$url.'assets/ui/dashboard.js',[],VLCRM_ASSET_VERSION,true);
             wp_enqueue_script('vlcrm-motion',$url.'assets/ui/motion.js',[],VLCRM_ASSET_VERSION,true);
-            wp_enqueue_script('vlcrm',$url.'assets/admin.js',['vlcrm-xlsx','vlcrm-orders','vlcrm-order-grid','vlcrm-sales','vlcrm-motion'],VLCRM_ASSET_VERSION,true);
+            wp_enqueue_script('vlcrm',$url.'assets/admin.js',['vlcrm-xlsx','vlcrm-orders','vlcrm-order-grid','vlcrm-sales','vlcrm-motion','vlcrm-dashboard'],VLCRM_ASSET_VERSION,true);
             wp_enqueue_style('vlcrm-workspace',$url.'assets/workspace.css',['vlcrm-sales'],VLCRM_ASSET_VERSION);
             wp_enqueue_style('vlcrm-soft-modern',$url.'assets/soft-modern.css',['vlcrm-workspace'],VLCRM_ASSET_VERSION);
             wp_enqueue_style('vlcrm-ui-foundation',$url.'assets/ui/foundation.css',['vlcrm-soft-modern'],VLCRM_ASSET_VERSION);
             wp_enqueue_script('vlcrm-workspace',$url.'assets/workspace.js',['vlcrm'],VLCRM_ASSET_VERSION,true);
             wp_enqueue_script('vlcrm-team',$url.'assets/team.js',['vlcrm-workspace'],VLCRM_ASSET_VERSION,true);
             wp_enqueue_script('vlcrm-accounts',$url.'assets/accounts.js',['vlcrm-team'],VLCRM_ASSET_VERSION,true);
-            wp_localize_script('vlcrm','VLCRM',['teamEnabled'=>true,'avatar'=>self::avatar146(get_current_user_id()),'carrierGroups'=>self::carrier_groups146(),'adminUrl'=>esc_url_raw(admin_url()),'root'=>esc_url_raw(rest_url('vualop-crm/v1/')),'nonce'=>wp_create_nonce('wp_rest'),'user'=>wp_get_current_user()->display_name,'canCost'=>self::cost_access(),'canEdit'=>current_user_can('vlcrm_edit'),'canOrders'=>current_user_can('vlcrm_orders'),'userId'=>get_current_user_id(),'canCustomers'=>current_user_can('vlcrm_customers'),'canPayments'=>current_user_can('vlcrm_payments'),'canImport'=>current_user_can('vlcrm_import'),'canSettings'=>current_user_can('vlcrm_settings'),'version'=>VLCRM_VERSION,'printTemplate'=>self::print_template(),'storeProfile'=>self::store_profile(),'canPickLogo'=>$can_pick_logo,'assetBase'=>$url,'templateUrl'=>$url.'examples/Vua-Lop-CRM-Mau-nhap-san-pham.xlsx']);
+            wp_localize_script('vlcrm','VLCRM',['teamEnabled'=>true,'isAdmin'=>current_user_can('manage_options'),'isManager'=>self::manager147(),'avatar'=>self::avatar146(get_current_user_id()),'carrierGroups'=>self::carrier_groups146(),'adminUrl'=>esc_url_raw(admin_url()),'root'=>esc_url_raw(rest_url('vualop-crm/v1/')),'nonce'=>wp_create_nonce('wp_rest'),'user'=>wp_get_current_user()->display_name,'canCost'=>self::cost_access(),'canEdit'=>current_user_can('vlcrm_edit'),'canOrders'=>current_user_can('vlcrm_orders'),'userId'=>get_current_user_id(),'canCustomers'=>current_user_can('vlcrm_customers'),'canPayments'=>current_user_can('vlcrm_payments'),'canImport'=>current_user_can('vlcrm_import'),'canSettings'=>current_user_can('vlcrm_settings'),'version'=>VLCRM_VERSION,'printTemplate'=>self::print_template(),'storeProfile'=>self::store_profile(),'canPickLogo'=>$can_pick_logo,'assetBase'=>$url,'templateUrl'=>$url.'examples/Vua-Lop-CRM-Mau-nhap-san-pham.xlsx']);
         });
         add_action('rest_api_init',[self::class,'routes']);
     }

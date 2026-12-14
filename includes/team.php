@@ -21,6 +21,7 @@ trait VLCRM_Team {
     $m=self::member145();if(!$m)return true;
     $p=array_replace(self::defaults145(!empty($m['manager'])),$m['rights']??[]);
     $n=$p[$key]??0;
+    if($o&&in_array($key,['view','edit','print','ship'],true)&&!empty($o['assigned_user_id'])&&(int)$o['assigned_user_id']===get_current_user_id())return empty($m['locked'])&&(bool)$n;
     return empty($m['locked'])&&$n&&(!$o||$n===2||(!empty($m['sid'])&&(!empty($o['salesperson_id'])?$o['salesperson_id']===$m['sid']:($o['salesperson']??'')===$m['name'])));
  }
  private static function guard145($key,$o=null){
@@ -49,7 +50,7 @@ trait VLCRM_Team {
       }
     }
     if($action==='order.save'){
-      if(!$old)$p['created_by']=$uid;
+      if(!$old){$p['created_by']=$uid;$p['assigned_user_id']=$uid;}
       if(($old['salesperson']??'')!==($p['salesperson']??'')&&($old||self::member145())) {
        if($old||!self::allow145('edit',$p))self::guard145('assign',$old);
       }
@@ -65,7 +66,7 @@ trait VLCRM_Team {
     global $wpdb;
     $admin=current_user_can('manage_options');$uid=get_current_user_id();
     $b=$req->get_json_params()?:[];$op=$b['op']??'feed';
-    if(in_array($op,['carrier_groups','carrier_groups_save','accounts','account_save','roles_save','policy_save','session_end','transfer_preview','transfer_apply','personal','personal_save','avatar_save','wp_users'],true))return self::account_api146($b);
+    if(in_array($op,['dashboard','password_update','carrier_groups','carrier_groups_save','accounts','account_save','roles_save','policy_save','session_end','transfer_preview','transfer_apply','personal','personal_save','avatar_save','wp_users'],true))return self::account_api146($b);
     self::check($op!=='save','Hãy tải lại CRM để dùng trang Tài khoản mới.');
     $team=self::team145();$prefs=get_user_meta($uid,'vlcrm_preferences',true)?:[];
     $others=[];$editing=absint($b['editing']??0);
@@ -94,7 +95,7 @@ trait VLCRM_Team {
     if($op==='read')update_user_meta($uid,'vlcrm_seen',max((int)get_user_meta($uid,'vlcrm_seen',true),absint($b['last'])));
     $feed=[];$log=[];$seen=(int)get_user_meta($uid,'vlcrm_seen',true);
     $last=(int)$wpdb->get_var('SELECT MAX(id) FROM '.self::table('audit'));
-    if($op==='feed'&&isset($b['cursor'])&&(int)$b['cursor']===$last)return ['unchanged'=>true,'others'=>$others,'seen'=>$seen,'prefs'=>$prefs,'times'=>$times];
+    if($op==='feed'&&isset($b['cursor'])&&(int)$b['cursor']===$last)return ['unchanged'=>true,'read'=>get_user_meta($uid,'vlcrm_read145',true)?:[],'others'=>$others,'seen'=>$seen,'prefs'=>$prefs,'times'=>$times];
     $rows=$wpdb->get_results('SELECT id,actor,action,created_at,LEFT(detail,180) AS head FROM '.self::table('audit').' ORDER BY id DESC LIMIT 150');
     foreach($rows as $r){
       $name=get_userdata($r->actor)->display_name??'CRM';
